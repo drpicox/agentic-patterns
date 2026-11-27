@@ -19,17 +19,35 @@ QUESTION = ("An order was delivered on 2026-10-29. Today is 2026-11-27. How many
 RIGHT = "29"  # the code knows it: (date(2026, 11, 27) - date(2026, 10, 29)).days
 
 
+def first_number(reply: str) -> str:
+    """The first number in the reply, as written: 'It was 29 days ago.' -> '29'."""
+    found = re.search(r"\d+", reply)
+    return found.group() if found else "no number"
+
+
 def answers(model: str, n: int = 10) -> list[str]:
     """The same question n times to one model, one call at a time."""
     messages = [{"role": "user", "content": QUESTION}]
     replies = [ollama.chat(model=model, messages=messages, think=False,
                            options={"num_ctx": 8192}).message.content
                for _ in range(n)]
-    return [re.sub(r"\D", "", reply) or "?" for reply in replies]  # the digits
+    return [first_number(reply) for reply in replies]
+
+
+def and_list(items: list[str]) -> str:
+    """'a', 'a and b', 'a, b and c': a list that reads well aloud."""
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def report(model: str, got: list[str]) -> str:
+    """One model's answers, in a sentence."""
+    wrong = [answer for answer in got if answer != RIGHT]
+    line = f"{model} got it right {len(got) - len(wrong)} times out of {len(got)}."
+    return line + (f" Its other answers were {and_list(wrong)}." if wrong else "")
 
 
 if __name__ == "__main__":
-    print(f"expected: {RIGHT} days")
+    print(f"The right answer is {RIGHT} days.")
     for model in (MODEL, SMALL_MODEL):  # all of one model's calls, then the other's
         got = answers(model)
-        print(f"{model:<12} right {got.count(RIGHT):>2} of 10:  {' '.join(got)}")
+        print(report(model, got))

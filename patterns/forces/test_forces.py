@@ -19,21 +19,28 @@ import f6_two_models as f6
 import f8_invented_warranty as f8
 
 
+def fake_reply(content: str, tokens: int = 9):
+    """What ollama.chat returns, enough for these scripts."""
+    message = SimpleNamespace(content=content)
+    return SimpleNamespace(message=message, prompt_eval_count=tokens)
+
+
 def test_each_call_sends_only_its_own_message():
     sent = []
-
-    def fake_chat(model, messages, **options):
-        sent.append(messages)
-        return SimpleNamespace(message=SimpleNamespace(content="OK"), prompt_eval_count=9)
-
-    real, ollama.chat = ollama.chat, fake_chat
+    real, ollama.chat = ollama.chat, lambda model, messages, **_: (sent.append(messages)
+                                                                   or fake_reply("OK"))
     try:
-        f1.ask("Hi, I'm Laia. My order number is A-1002.")
-        f1.ask("What is my order number?")
+        f1.ask(f1.MESSAGES[0])
+        f1.ask(f1.MESSAGES[1])
     finally:
         ollama.chat = real
     assert "A-1002" in sent[0][-1]["content"]
     assert not any("A-1002" in m["content"] for m in sent[1])  # the number isn't there
+
+
+def test_replies_are_made_easy_to_hear():
+    reply = "**Hello!** I can't see your orders ☕. Please check your email. Thanks!"
+    assert f1.plain(reply) == "Hello! I can't see your orders ."
 
 
 def test_both_lists_have_the_same_three_barista_orders():
@@ -43,22 +50,24 @@ def test_both_lists_have_the_same_three_barista_orders():
     assert sum("Barista" in line for line in long) == 3
 
 
-def test_the_verdict_on_the_orders_it_gave():
+def test_what_happened_in_one_call():
     expected = ["A-3003", "A-3006", "A-3009"]
-    assert f2.verdict(["A-3003", "A-3006", "A-3009"], expected) == "right"
-    assert f2.verdict(["A-3006"], expected) == "missed A-3003 A-3009"
-    assert f2.verdict(expected + ["A-3010", "A-3011"], expected) == "2 wrong orders added"
+    assert f2.verdict(expected, expected) == "it found all three"
+    assert f2.verdict(["A-3006"], expected) == "it missed A-3003 and A-3009"
+    assert f2.verdict(expected + ["A-3010"], expected) == \
+        "it added 1 order that is not for the Barista"
 
 
-def test_the_word_the_model_chose():
-    def fake_chat(model, messages, **options):
-        return SimpleNamespace(message=SimpleNamespace(content=" **Returns.** "))
-
-    real, ollama.chat = ollama.chat, fake_chat
+def test_the_word_the_model_chose_and_the_sentence():
+    real = ollama.chat
+    ollama.chat = lambda model, messages, **_: fake_reply(" **Returns.** ")
     try:
         assert f3.ask("The box was crushed.") == "returns"
     finally:
         ollama.chat = real
+    answers = ["returns"] * 8 + ["shipping"] * 2
+    sentence = f3.report("T", answers)
+    assert sentence.endswith("answered returns 8 times and shipping 2 times.")
 
 
 def test_the_code_knows_the_answers():
@@ -70,6 +79,14 @@ def test_reading_the_model_total_and_confidence():
     assert f4.is_right("2973.80") and f4.is_right("2,973.80 EUR")
     assert not f4.is_right("2,963.80") and not f4.is_right("I don't know")
     assert f4.numbers("95/100")[0] == 95 and f4.numbers("I'm 100% sure")[0] == 100
+    assert f4.span([95, 100, 99]) == "between 95 and 100" and f4.span([100]) == "100"
+    assert f4.span([1931, 4871.6], money=True) == "between 1931.00 and 4871.60"
+
+
+def test_the_first_number_not_all_the_digits():
+    assert f6.first_number("It was 29 days ago.") == "29"
+    assert f6.first_number("29 days (October has 31)") == "29"
+    assert f6.first_number("I can't tell.") == "no number"
 
 
 def test_warranty_lengths_in_real_replies():

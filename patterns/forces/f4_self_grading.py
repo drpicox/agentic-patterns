@@ -43,15 +43,26 @@ def trial() -> tuple[str, float | None]:
     return total.message.content.strip(), found[0] if found else None
 
 
-def show(total: str, sure: float | None) -> None:
-    """One line: what the model said, what we expected, and how sure the model was."""
-    verdict = "right" if is_right(total) else "WRONG"
-    confidence = "?" if sure is None else f"{sure:g}"
-    print(f"model: {' '.join(total.split())[:10]:<10}  expected: {TOTAL:.2f}  {verdict:<5}"
-          f"  ·  how sure the model is: {confidence}")
+def span(values: list[float], money: bool = False) -> str:
+    """'95', or 'between 95 and 100': a range that reads well aloud."""
+    low, high = (f"{v:.2f}" if money else f"{v:g}" for v in (min(values), max(values)))
+    return low if low == high else f"between {low} and {high}"
+
+
+def report(trials: list[tuple[str, float | None]]) -> str:
+    """The ten totals and how sure the model was of the wrong ones, in sentences."""
+    wrong = [(total, sure) for total, sure in trials if not is_right(total)]
+    lines = [f"The right total is {TOTAL:.2f} euros.",
+             f"The model gave a wrong total {len(wrong)} times out of {len(trials)}."]
+    totals = [numbers(total)[-1] for total, _ in wrong if numbers(total)]
+    sure = [s for _, s in wrong if s is not None]
+    if totals:
+        lines.append(f"Its wrong totals were {span(totals, money=True)} euros.")
+    if sure:
+        lines.append(f"Asked how sure it was of them, it said {span(sure)} out of 100.")
+    return "\n".join(lines)
 
 
 if __name__ == "__main__":
-    for _ in range(10):
-        total, sure = trial()
-        show(total, sure)
+    trials = [trial() for _ in range(10)]
+    print(report(trials))
