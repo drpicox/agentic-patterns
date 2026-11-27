@@ -1,18 +1,17 @@
 # agentic-patterns
 
-Runnable, tested code for **«Patrons agèntics»**, a series of articles in Catalan about
-agentic design patterns with local models ([Ollama](https://ollama.com)).
+Runnable, tested code for **«Patrons agèntics»**, a series of articles (in Catalan) about
+agentic design patterns with local models ([Ollama](https://ollama.com)). The repository
+grows as the articles are published: each piece arrives with its article.
 
-El codi de la sèrie d'articles **«Patrons agèntics»**. El repositori creix a mesura que es
-publiquen els articles: cada peça hi arriba amb el seu.
+## What you need
 
-## Què necessites
+- [Ollama](https://ollama.com), with the series' model: `ollama pull qwen3.5:9b`. With 8 GB
+  of memory, use `qwen3.5:4b` instead (`MODEL=qwen3.5:4b`).
+- [uv](https://docs.astral.sh/uv/). It takes care of Python and of each script's
+  dependencies.
 
-- [Ollama](https://ollama.com), amb el model de la sèrie: `ollama pull qwen3.5:9b`. Amb 8 GB
-  de memòria, fes servir `qwen3.5:4b` (`MODEL=qwen3.5:4b`).
-- [uv](https://docs.astral.sh/uv/). S'encarrega de Python i de les dependències de cada script.
-
-## Com començar
+## Getting started
 
 ```bash
 git clone https://github.com/drpicox/agentic-patterns
@@ -20,14 +19,16 @@ cd agentic-patterns
 uv run patterns/forces/f1_two_calls.py
 ```
 
-Cada script porta a la capçalera el que necessita (`ollama`), i `uv run` l'instal·la la
-primera vegada. Per provar un altre model: `MODEL=qwen3.5:4b uv run …`.
+Each script lists what it needs (`ollama`) in its header, and `uv run` installs it the
+first time. To try another model: `MODEL=qwen3.5:4b uv run …`.
 
-## Publicat fins ara
+## Published so far
 
-Res, encara.
+- **The forces** ([`patterns/forces`](patterns/forces)): eight short demonstrations of the
+  properties of language models that make the patterns necessary. Article: «Les forces:
+  per què calen patrons» (link coming soon).
 
-## Una crida alhora
+## One call at a time
 
-Cada script fa les crides d'una en una. Executa'ls també d'un en un: un portàtil no pot
-servir dos models, ni dues peticions, a la vegada.
+Each script makes its calls one at a time. Run them one at a time too: a laptop can't
+serve two models, or two requests, at once.
