@@ -1,0 +1,20 @@
+# Notes, estat i comentaris locals: no es publiquen
+.local/
+
+# Python i uv
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# El que generen els exemples quan s'executen
+dist/
+queue/
+traces/
+
+# Sistema i editors
+.DS_Store
+.idea/
+.vscode/
+.env
