@@ -36,18 +36,29 @@ def test_each_call_sends_only_its_own_message():
     assert not any("A-1002" in m["content"] for m in sent[1])  # the number isn't there
 
 
-def test_the_order_log_is_fixed_and_the_code_can_count():
-    short, long = f2.order_log(12), f2.order_log(300)
-    assert f2.order_log(300) == long  # the same log every time
-    assert long[:12] == short  # the short log is the start of the long one
-    assert sum("Brio Barista" in line for line in short) == 3
-    assert sum("Brio Barista" in line for line in long) == 65
+def test_both_lists_have_the_same_three_barista_orders():
+    short, long = f2.order_log(12), f2.order_log(1500)
+    assert f2.order_log(1500) == long  # the same list every time
+    assert sum("Barista" in line for line in short) == 3
+    assert sum("Barista" in line for line in long) == 3
 
 
-def test_labels_ignore_case_and_punctuation():
-    assert f3.label("Returns.") == "returns"
-    assert f3.label("**shipping**") == "shipping"
-    assert f3.label("  ") == "(empty)"
+def test_the_verdict_on_the_orders_it_gave():
+    expected = ["A-3003", "A-3006", "A-3009"]
+    assert f2.verdict(["A-3003", "A-3006", "A-3009"], expected) == "right"
+    assert f2.verdict(["A-3006"], expected) == "missed A-3003 A-3009"
+    assert f2.verdict(expected + ["A-3010", "A-3011"], expected) == "2 wrong orders added"
+
+
+def test_the_word_the_model_chose():
+    def fake_chat(model, messages, **options):
+        return SimpleNamespace(message=SimpleNamespace(content=" **Returns.** "))
+
+    real, ollama.chat = ollama.chat, fake_chat
+    try:
+        assert f3.ask("The box was crushed.") == "returns"
+    finally:
+        ollama.chat = real
 
 
 def test_the_code_knows_the_answers():

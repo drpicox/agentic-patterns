@@ -2,52 +2,59 @@
 # requires-python = ">=3.11"
 # dependencies = ["ollama>=0.6.3"]
 # ///
-"""F2 · The context is finite and degrades: the same question over a short and a long log.
+"""F2 · The context is finite and degrades: the same question over a short and a long list.
 
-The model counts the Brio Barista orders in Brio's order log: first 12 orders, then 300.
-Nothing is cut (the window is big enough for both): the long log is simply read worse.
+Both lists have the same three Brio Barista orders; the long one just has many more orders
+of other products around them. Same question, same answer: only the length changes.
 
 Run:  uv run patterns/forces/f2_long_context.py
 """
 import os
 import random
 import re
+from collections import Counter
 
 import ollama
 
 MODEL = os.environ.get("MODEL", "qwen3.5:9b")
-PRODUCTS = [("Brio Classic", 249.00), ("Brio Barista", 549.00), ("Brio Mini", 89.00),
-            ("Brio Drip", 69.00), ("Brio Milk", 59.00)]
-CUSTOMERS = ["Laia Puig", "Marc Soler", "Núria Vidal", "Jordi Camps", "Anna Roca",
-             "Pere Vila", "Arnau Mas", "Mireia Font", "Quim Bosch", "Sílvia Ros"]
+CUSTOMERS = ["Laia", "Marc", "Núria", "Jordi", "Anna", "Pere", "Arnau", "Mireia"]
+OTHERS = ["Brio Classic", "Brio Mini", "Brio Drip", "Brio Milk"]
 
 
 def order_log(n: int) -> list[str]:
-    """n orders, one per line, always the same ones (a fixed seed)."""
-    rng = random.Random(21)
+    """n orders, one per line; three of them, spread out, are for the Brio Barista."""
+    random.seed(21)  # the same list every time
+    baristas = {n // 4, n // 2, 3 * n // 4}
     lines = []
     for i in range(n):
-        product, price = rng.choice(PRODUCTS)
-        customer, day = rng.choice(CUSTOMERS), rng.randint(1, 26)
-        lines.append(f"A-{3000 + 7 * i} · {customer} · {product} · {price:.2f} EUR"
-                     f" · 2026-11-{day:02d}")
+        product = "Brio Barista" if i in baristas else random.choice(OTHERS)
+        lines.append(f"Order A-{3000 + i}: {random.choice(CUSTOMERS)} bought a {product}.")
     return lines
 
 
-def ask(log: list[str]) -> tuple[str, int]:
-    """One call: the whole log and the question. Returns the reply and the tokens read."""
-    question = ("Brio's order log:\n\n" + "\n".join(log) + "\n\nHow many orders in "
-                "this log are for the Brio Barista? Reply with the number only.")
+def ask(log: list[str]) -> list[str]:
+    """One call: the whole list and the question. Returns the order numbers it gave."""
+    question = ("\n".join(log) + "\n\nWhich orders are for the Brio Barista? "
+                "Reply with the order numbers only.")
     response = ollama.chat(model=MODEL, messages=[{"role": "user", "content": question}],
-                           think=False, options={"num_ctx": 16384})  # room for all of it
-    return response.message.content, response.prompt_eval_count
+                           think=False, options={"num_ctx": 32768})  # room for it all
+    return re.findall(r"A-\d+", response.message.content)
+
+
+def verdict(got: list[str], expected: list[str]) -> str:
+    """'right', or what went wrong: the orders it missed, or how many it added."""
+    missed = [order for order in expected if order not in got]
+    extra = [order for order in got if order not in expected]
+    if extra:
+        return f"{len(extra)} wrong orders added"
+    return f"missed {' '.join(missed)}" if missed else "right"
 
 
 if __name__ == "__main__":
-    for n in (12, 300):
+    for n in (12, 1500):
         log = order_log(n)
-        right = str(sum("Brio Barista" in line for line in log))  # the code counts
-        replies = [ask(log) for _ in range(10)]
-        got = [(re.findall(r"\d+", reply) or ["?"])[0] for reply, _ in replies]
-        print(f"{n:>3} orders · the model read {replies[0][1]} tokens · right "
-              f"{got.count(right)} of 10:  {' '.join(got)}   (the code counts {right})")
+        expected = re.findall(r"A-\d+", "\n".join(o for o in log if "Barista" in o))
+        answers = [verdict(ask(log), expected) for _ in range(10)]
+        print(f"{n} orders · expected: {' '.join(expected)}")
+        for answer, times in Counter(answers).most_common():
+            print(f"    {answer}: {times}")

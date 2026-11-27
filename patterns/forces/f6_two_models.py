@@ -29,7 +29,7 @@ def answers(model: str, n: int = 10) -> list[str]:
 
 
 if __name__ == "__main__":
-    print(f"the right answer: {RIGHT} days")
+    print(f"expected: {RIGHT} days")
     for model in (MODEL, SMALL_MODEL):  # all of one model's calls, then the other's
         got = answers(model)
         print(f"{model:<12} right {got.count(RIGHT):>2} of 10:  {' '.join(got)}")

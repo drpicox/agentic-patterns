@@ -39,4 +39,4 @@ if __name__ == "__main__":
     print(f"model:    {replies[0]}\n")
     print(f"replies that state a warranty: {len(stated)} of 10 "
           f"(in months: {' '.join(map(str, stated))})")
-    print(f"the real warranty, which the model never saw: {TRUE_MONTHS} months")
+    print(f"expected: {TRUE_MONTHS} months (in Brio's product data, which the model never saw)")

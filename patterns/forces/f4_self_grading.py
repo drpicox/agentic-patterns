@@ -43,10 +43,15 @@ def trial() -> tuple[str, float | None]:
     return total.message.content.strip(), found[0] if found else None
 
 
+def show(total: str, sure: float | None) -> None:
+    """One line: what the model said, what we expected, and how sure the model was."""
+    verdict = "right" if is_right(total) else "WRONG"
+    confidence = "?" if sure is None else f"{sure:g}"
+    print(f"model: {' '.join(total.split())[:10]:<10}  expected: {TOTAL:.2f}  {verdict:<5}"
+          f"  ·  how sure the model is: {confidence}")
+
+
 if __name__ == "__main__":
-    print(f"the right total: {TOTAL:.2f}")
     for _ in range(10):
         total, sure = trial()
-        print(f"model: {' '.join(total.split())[:12]:<12}  "
-              f"code: {'right' if is_right(total) else 'WRONG':<5}  ·  how sure the model is: "
-              f"{'?' if sure is None else f'{sure:g}'}")
+        show(total, sure)
