@@ -1,6 +1,7 @@
 # The forces
 
-One small demonstration per force, for the article «Les forces: per què calen patrons».
+One small demonstration per force, for the article
+[The eight forces behind every agentic pattern](https://medium.com/@drpicox/the-eight-forces-behind-every-agentic-pattern-5724d56e7c0b).
 Each script is a single file: it needs only Ollama and `uv`, makes a few calls to the
 local model, one at a time, and prints what happened. None of them contains a pattern:
 they show the problems that the patterns answer.

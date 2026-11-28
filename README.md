@@ -1,7 +1,7 @@
 # agentic-patterns
 
-Runnable, tested code for **«Patrons agèntics»**, a series of articles (in Catalan) about
-agentic design patterns with local models ([Ollama](https://ollama.com)). The repository
+Runnable, tested code for **«Patrons agèntics»**, a series of articles about agentic
+design patterns with local models ([Ollama](https://ollama.com)). The repository
 grows as the articles are published: each piece arrives with its article.
 
 ## What you need
@@ -25,8 +25,8 @@ first time. To try another model: `MODEL=qwen3.5:4b uv run …`.
 ## Published so far
 
 - **The forces** ([`patterns/forces`](patterns/forces)): eight short demonstrations of the
-  properties of language models that make the patterns necessary. Article: «Les forces:
-  per què calen patrons» (link coming soon).
+  properties of language models that make the patterns necessary. Article:
+  [The eight forces behind every agentic pattern](https://medium.com/@drpicox/the-eight-forces-behind-every-agentic-pattern-5724d56e7c0b).
 
 ## One call at a time
 
